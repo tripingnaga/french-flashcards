@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>French flashcards</title>
+<meta name="claude:search" content="A French vocabulary and verb flashcard trainer for beginners. Pick a deck, then type the English meaning, the French word, the right article or the present-tense conjugation, and the page checks it. Cards you miss come back more often, like a Leitner box or Anki-style spaced repetition, with an accent keyboard, pronunciation and a searchable word list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1028);--ink:light-dark(#11152b,#eef0fa);--mute:light-dark(#4a5070,#a9b0d6);--blue:#1d3fd6;--blue2:light-dark(#1d3fd6,#7d95ff);--red:#e5322d;--soft:light-dark(#eef1ff,#161d42);--card:light-dark(#ffffff,#131a3c);--line:light-dark(#d5dbf5,#2a3368);--ok:light-dark(#0b7a3b,#4fd18a);--okbg:light-dark(#e3f6ea,#0f2e1e);--bad:light-dark(#c4221d,#ff7a75);--badbg:light-dark(#fde6e5,#3a1414);--mid:light-dark(#8a5a00,#ffcf5c);--midbg:light-dark(#fff3d6,#352a0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto}
+header{background:var(--blue);color:#fff;padding-bottom:clamp(56px,7vw,80px)}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:700}
+header p{margin:0;max-width:60ch;color:#dfe5ff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 20px;max-width:620px;margin-top:18px;font-size:15px}
+.stats b{font-size:22px;display:block;line-height:1.1}
+main{margin-top:calc(-1 * clamp(44px,5vw,60px));padding-top:0}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
+.pick button{flex:none}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff;font-weight:500}
+.modes .chip{background:rgba(255,255,255,.1);border-color:transparent}
+.modes .chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.chip small{opacity:.75;margin-left:4px}
+#card{background:var(--card);border-radius:22px;box-shadow:0 18px 50px rgba(17,21,43,.18);padding:clamp(20px,4vw,44px);border-top:8px solid var(--red);position:relative}
+.lab{color:var(--mute);font-size:15px;margin-bottom:6px}
+.pr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#pr{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:700;overflow-wrap:anywhere}
+.gap{color:var(--red);letter-spacing:2px}
+#say{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--blue2);cursor:pointer;display:grid;place-items:center;flex:none}
+#sub{color:var(--mute);margin-top:4px;min-height:1.5em}
+form{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+#ans{flex:1 1 240px;font:inherit;font-size:20px;padding:12px 16px;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#ans:focus{outline:none;border-color:var(--blue2)}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{font:inherit;font-weight:500;font-size:17px;min-height:52px;padding:10px 26px;border-radius:12px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+.ghost{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.keys button{font:inherit;font-size:17px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.fb{margin-top:18px;border-radius:14px;padding:14px 18px}
+.fb.ok{background:var(--okbg);color:var(--ok)}
+.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb.mid{background:var(--midbg);color:var(--mid)}
+.fb strong{font-size:19px}
+.fb .ans{color:var(--ink);font-size:20px;font-weight:700;margin-top:4px}
+.fb .note{color:var(--ink);margin-top:6px}
+.ct{width:100%;border-collapse:collapse;margin-top:10px;color:var(--ink);font-size:15px}
+.ct td{padding:4px 10px 4px 0;border-top:1px solid var(--line)}
+.ct td:first-child{color:var(--mute);width:7em}
+.ct tr.me td{font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.prog{margin-top:22px}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+h2{font-size:clamp(24px,3.5vw,32px);line-height:1.1;margin:0 0 6px}
+.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+#q{font:inherit;font-size:16px;padding:10px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:min(320px,100%)}
+.scroll{overflow-x:auto}
+table.wl{width:100%;border-collapse:collapse}
+.wl th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;padding:8px 10px;border-bottom:2px solid var(--line)}
+.wl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.wl td:first-child{font-weight:500}
+.wl button{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:0;min-height:0;text-align:left}
+.tip{background:var(--soft);border-radius:14px;padding:14px 18px;margin-top:18px;color:var(--ink)}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){#card{transition:transform .15s}.chip,.btn{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>French flashcards</h1>
+    <p>Type the answer and press Enter. Cards you miss come back more often; cards you know well show up less.</p>
+    <div class="stats" id="stats"></div>
+    <div class="pick decks" id="decks" role="group" aria-label="Deck" style="margin-top:18px"></div>
+    <div class="pick modes" id="modes" role="group" aria-label="Practice type"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section id="card" aria-live="polite">
+      <div class="lab" id="lab"></div>
+      <div class="pr"><span id="pr"></span>
+        <button id="say" type="button" aria-label="Listen to the French" title="Listen">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+      </div>
+      <div id="sub"></div>
+      <form id="f" autocomplete="off">
+        <input id="ans" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="btn" id="go" type="submit">Check</button>
+      </form>
+      <div class="keys" id="keys" aria-label="Accent keys"></div>
+      <div id="fb" class="fb" hidden></div>
+      <div class="acts">
+        <button class="ghost" id="idk" type="button">Show answer</button>
+        <button class="ghost" id="ok" type="button" hidden>I was right, count it</button>
+        <button class="ghost" id="skip" type="button">Skip</button>
+      </div>
+      <div class="prog">
+        <div class="bar" id="bar"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+    <div class="tip" id="tip"></div>
+  </div>
+</main>
+
+<section class="band" id="list">
+  <div class="wrap">
+    <div class="lhead">
+      <div><h2 id="lt">Word list</h2><div class="small">Read the list first, then test yourself above. Tap a French word to hear it.</div></div>
+      <input id="q" type="search" placeholder="Search French or English" aria-label="Search the word list">
+    </div>
+    <div class="scroll"><table class="wl stack" id="wl"></table></div>
+    <p class="small" style="margin-top:16px">Your progress is saved in this browser only. Clearing site data, or opening the page on another device, starts it fresh. <button class="ghost" id="reset" type="button" style="margin-left:6px">Reset progress</button></p>
+  </div>
+</section>
+
+<script>
+{
+/* ---------- DATA ---------- */
+const VERBS=`être|to be
+avoir|to have
+aller|to go
+faire|to do;to make
+vouloir|to want
+pouvoir|can;to be able to
+devoir|must;to have to
+prendre|to take
+venir|to come
+dire|to say;to tell
+savoir|to know (a fact, how to);to know
+connaître|to know (a person, a place);to know;to be familiar with
+voir|to see
+mettre|to put;to put on
+partir|to leave
+sortir|to go out
+dormir|to sleep
+boire|to drink
+lire|to read
+écrire|to write
+comprendre|to understand
+apprendre|to learn
+conduire|to drive
+courir|to run
+finir|to finish
+choisir|to choose
+attendre|to wait;to wait for
+vendre|to sell
+répondre|to answer;to reply
+entendre|to hear
+ouvrir|to open
+recevoir|to receive
+parler|to speak;to talk
+travailler|to work
+habiter|to live (somewhere);to live
+aimer|to like;to love
+adorer|to love (a lot);to love;to adore
+détester|to hate
+préférer|to prefer
+regarder|to watch;to look at
+écouter|to listen;to listen to
+manger|to eat
+cuisiner|to cook
+préparer|to prepare
+rentrer|to come back home;to go home;to come back;to return
+déjeuner|to have lunch
+dîner|to have dinner;to dine
+acheter|to buy
+chercher|to look for;to search
+trouver|to find
+donner|to give
+jouer|to play
+marcher|to walk
+étudier|to study
+voyager|to travel
+appeler|to call
+commencer|to start;to begin
+arriver|to arrive
+penser|to think
+demander|to ask
+aider|to help
+visiter|to visit
+rester|to stay
+entrer|to enter;to come in;to go in
+fermer|to close
+oublier|to forget
+porter|to wear;to carry
+livrer|to deliver
+se réveiller|to wake up
+se lever|to get up
+se laver|to wash (yourself);to wash
+se doucher|to take a shower;to shower
+s'habiller|to get dressed;to dress
+se coucher|to go to bed
+s'appeler|to be called;to be named
+se reposer|to rest`;
+
+const IRR={
+'être':'suis,es,est,sommes,êtes,sont','avoir':'ai,as,a,avons,avez,ont','aller':'vais,vas,va,allons,allez,vont','faire':'fais,fais,fait,faisons,faites,font',
+'vouloir':'veux,veux,veut,voulons,voulez,veulent','pouvoir':'peux,peux,peut,pouvons,pouvez,peuvent','devoir':'dois,dois,doit,devons,devez,doivent',
+'prendre':'prends,prends,prend,prenons,prenez,prennent','comprendre':'comprends,comprends,comprend,comprenons,comprenez,comprennent','apprendre':'apprends,apprends,apprend,apprenons,apprenez,apprennent',
+'venir':'viens,viens,vient,venons,venez,viennent','dire':'dis,dis,dit,disons,dites,disent','savoir':'sais,sais,sait,savons,savez,savent',
+'connaître':'connais,connais,connaît,connaissons,connaissez,connaissent','voir':'vois,vois,voit,voyons,voyez,voient','mettre':'mets,mets,met,mettons,mettez,mettent',
+'partir':'pars,pars,part,partons,partez,partent','sortir':'sors,sors,sort,sortons,sortez,sortent','dormir':'dors,dors,dort,dormons,dormez,dorment',
+'boire':'bois,bois,boit,buvons,buvez,boivent','lire':'lis,lis,lit,lisons,lisez,lisent','écrire':'écris,écris,écrit,écrivons,écrivez,écrivent',
+'conduire':'conduis,conduis,conduit,conduisons,conduisez,conduisent','courir':'cours,cours,court,courons,courez,courent',
+'finir':'finis,finis,finit,finissons,finissez,finissent','choisir':'choisis,choisis,choisit,choisissons,choisissez,choisissent',
+'attendre':'attends,attends,attend,attendons,attendez,attendent','vendre':'vends,vends,vend,vendons,vendez,vendent','répondre':'réponds,réponds,répond,répondons,répondez,répondent',
+'entendre':'entends,entends,entend,entendons,entendez,entendent','ouvrir':'ouvre,ouvres,ouvre,ouvrons,ouvrez,ouvrent','recevoir':'reçois,reçois,reçoit,recevons,recevez,reçoivent',
+'manger':'mange,manges,mange,mangeons,mangez,mangent','voyager':'voyage,voyages,voyage,voyageons,voyagez,voyagent','commencer':'commence,commences,commence,commençons,commencez,commencent',
+'acheter':'achète,achètes,achète,achetons,achetez,achètent','appeler':'appelle,appelles,appelle,appelons,appelez,appellent','préférer':'préfère,préfères,préfère,préférons,préférez,préfèrent',
+'lever':'lève,lèves,lève,levons,levez,lèvent'};
+
+const WORDS={
+everyday:`la maison|house;home
+le travail|work;job
+le stade|stadium
+la voiture|car
+le bus|bus
+l'école|school
+le livre|book
+le sac|bag
+la table|table
+l'ami|friend (male);friend
+l'amie|friend (female);friend
+le garçon|boy
+la fille|girl;daughter
+l'élève|pupil;student
+l'étudiant|student (male);student
+l'étudiante|student (female);student
+l'arbre|tree
+l'oiseau|bird
+le jardin|garden
+la ville|city;town
+le pays|country
+la rue|street
+le magasin|shop;store
+le restaurant|restaurant
+l'hôpital|hospital
+la chambre|bedroom;room
+la cuisine|kitchen;cooking
+le petit-déjeuner|breakfast
+le déjeuner|lunch
+le dîner|dinner
+le repas|meal
+l'eau|water
+le café|coffee;café
+le thé|tea
+le pain|bread
+la télé|TV;television
+le téléphone|phone;telephone
+le colis|parcel;package
+la propreté|cleanliness
+les paysages|scenery;landscapes
+la vue|view
+les règles|rules
+la neige|snow
+la pluie|rain
+le soleil|sun
+les fleurs|flowers
+les feuilles|leaves
+les embouteillages|traffic jams;traffic
+la douche|shower
+les dents|teeth
+le cours|class;lesson;course
+le train|train`,
+family:`la famille|family
+le père|father;dad
+la mère|mother;mom;mum
+les parents|parents
+le frère|brother
+la sœur|sister
+le grand-père|grandfather
+la grand-mère|grandmother
+les grands-parents|grandparents
+le fils|son
+la fille|daughter;girl
+le mari|husband
+la femme|wife;woman
+l'oncle|uncle
+la tante|aunt
+le cousin / la cousine|cousin
+l'enfant|child
+les enfants|children;kids
+le bébé|baby
+le chien|dog
+le chat|cat
+les chats|cats
+mon / ma / mes|my`,
+jobs:`le médecin|doctor
+l'infirmier / l'infirmière|nurse
+le professeur / la professeure|teacher;professor
+le boulanger / la boulangère|baker
+le chauffeur|driver
+le livreur / la livreuse|delivery driver;delivery person;courier
+le superviseur / la superviseure|supervisor
+le serveur / la serveuse|waiter;waitress;server
+le cuisinier / la cuisinière|cook;chef
+le journaliste|journalist
+le coiffeur / la coiffeuse|hairdresser
+le barbier|barber
+l'ingénieur|engineer
+l'avocat / l'avocate|lawyer
+le policier / la policière|police officer;policeman
+le vendeur / la vendeuse|salesperson;sales clerk;seller
+le patron / la patronne|boss
+le collègue / la collègue|colleague;coworker`,
+world:`la France|France
+l'Inde|India
+le Canada|Canada
+les États-Unis|United States;USA;the United States
+l'Angleterre|England
+l'Italie|Italy
+l'Espagne|Spain
+l'Allemagne|Germany
+le Japon|Japan
+le Brésil|Brazil
+le Portugal|Portugal
+le Maroc|Morocco
+la Suisse|Switzerland
+la Chine|China
+le Mexique|Mexico
+les Pays-Bas|Netherlands;the Netherlands;Holland
+les Philippines|Philippines;the Philippines
+l'Iran|Iran
+le français|French (language);French
+l'anglais|English (language);English
+l'hindi|Hindi
+le pendjabi|Punjabi
+l'espagnol|Spanish (language);Spanish
+l'allemand|German (language);German
+l'italien|Italian (language);Italian
+le japonais|Japanese (language);Japanese
+le chinois|Chinese (language);Chinese
+le portugais|Portuguese (language);Portuguese
+l'arabe|Arabic
+français / française|French (nationality);French
+indien / indienne|Indian
+canadien / canadienne|Canadian
+italien / italienne|Italian (nationality);Italian
+espagnol / espagnole|Spanish (nationality);Spanish
+allemand / allemande|German (nationality);German
+japonais / japonaise|Japanese (nationality);Japanese
+brésilien / brésilienne|Brazilian
+américain / américaine|American
+anglais / anglaise|English (nationality);English
+chinois / chinoise|Chinese (nationality);Chinese
+marocain / marocaine|Moroccan
+portugais / portugaise|Portuguese (nationality);Portuguese
+bilingue|bilingual
+trilingue|trilingual`,
+time:`lundi|Monday
+mardi|Tuesday
+mercredi|Wednesday
+jeudi|Thursday
+vendredi|Friday
+samedi|Saturday
+dimanche|Sunday
+janvier|January
+février|February
+mars|March
+avril|April
+mai|May
+juin|June
+juillet|July
+août|August
+septembre|September
+octobre|October
+novembre|November
+décembre|December
+le printemps|spring
+l'été|summer
+l'automne|autumn;fall
+l'hiver|winter
+la saison|season
+le matin|morning;the morning
+l'après-midi|afternoon;the afternoon
+le soir|evening;the evening
+la nuit|night;the night
+midi|noon;midday
+minuit|midnight
+aujourd'hui|today
+hier|yesterday
+demain|tomorrow
+le lendemain|the next day;the day after
+la semaine|week
+le week-end|weekend
+le mois|month
+l'année|year
+le jour|day
+l'heure|hour;time;o'clock
+l'anniversaire|birthday;anniversary
+tous les jours|every day
+et quart|quarter past
+et demie|half past
+moins le quart|quarter to`,
+numbers:`zéro|0;zero
+un|1;one
+deux|2;two
+trois|3;three
+quatre|4;four
+cinq|5;five
+six|6;six
+sept|7;seven
+huit|8;eight
+neuf|9;nine
+dix|10;ten
+onze|11;eleven
+douze|12;twelve
+treize|13;thirteen
+quatorze|14;fourteen
+quinze|15;fifteen
+seize|16;sixteen
+dix-sept|17;seventeen
+dix-huit|18;eighteen
+dix-neuf|19;nineteen
+vingt|20;twenty
+vingt et un|21;twenty-one;twenty one
+vingt-deux|22;twenty-two;twenty two
+vingt-trois|23;twenty-three;twenty three
+vingt-cinq|25;twenty-five;twenty five
+trente|30;thirty
+trente et un|31;thirty-one;thirty one
+quarante|40;forty
+cinquante|50;fifty
+soixante|60;sixty
+soixante-dix|70;seventy
+quatre-vingts|80;eighty
+quatre-vingt-dix|90;ninety
+cent|100;one hundred;a hundred;hundred
+deux cents|200;two hundred
+mille|1000;one thousand;a thousand;thousand
+premier / première|first;1st
+deuxième|second;2nd
+dernier / dernière|last`,
+little:`où|where
+quand|when
+comment|how
+pourquoi|why
+qui|who
+combien|how much;how many
+quel / quelle|which;what
+est-ce que|question marker;is it that
+bonjour|hello;good morning;hi
+bonsoir|good evening
+salut|hi;bye
+au revoir|goodbye;bye
+merci|thank you;thanks
+s'il vous plaît|please
+oui|yes
+non|no
+et|and
+ou|or
+mais|but
+parce que|because
+avec|with
+pour|for;in order to
+dans|in;inside
+chez moi|at my place;at home;home
+ici|here
+là-bas|over there;there
+un peu|a little;a bit
+un petit peu|a little bit
+beaucoup|a lot;much;many;very much
+très|very
+aussi|also;too
+souvent|often
+toujours|always;still
+parfois|sometimes
+jamais|never
+maintenant|now
+tôt|early
+tard|late
+vers|around;towards
+ensemble|together
+chaud|hot;warm
+froid|cold
+grand / grande|big;tall
+petit / petite|small;little;short
+beau / belle|beautiful;handsome
+bon / bonne|good
+préféré / préférée|favourite;favorite;preferred
+il fait chaud|it is hot;it's hot
+il fait froid|it is cold;it's cold
+il neige|it is snowing;it snows;it's snowing
+il pleut|it is raining;it rains;it's raining
+il y a|there is;there are
+voici|here is;here are
+ça va|how are you;I'm fine;it's going well`
+};
+
+const DRILLS=`J'habite ___ Inde.|en|Feminine country (ends in -e) → en.
+Je vais ___ Canada.|au|Masculine country → au.
+Nous allons ___ États-Unis.|aux|Plural country → aux.
+Elle habite ___ Paris.|à|City → à.
+Nous allons ___ Rome.|à|Every city takes à, even famous ones.
+Elle voyage ___ Pays-Bas.|aux|Les Pays-Bas is plural → aux.
+Nous allons ___ Japon.|au|Le Japon is masculine → au.
+J'habite ___ Toronto.|à|City → à.
+Elle va ___ France.|en|La France is feminine → en.
+Nous allons ___ Iran.|en|Masculine, but starts with a vowel → en.
+Ils vont ___ Portugal.|au|Le Portugal is masculine → au.
+Je vais ___ Angleterre.|en|Feminine country → en.
+Nous allons ___ Philippines.|aux|Plural country → aux.
+Elle voyage ___ Londres.|à|City → à.
+Je viens ___ Inde.|d'|de + a vowel → d'.
+___ amie est ici.|l'|le / la → l' before a vowel.
+___ arbre est ici.|l'|l' before a vowel.
+Je regarde ___ heure.|l'|l' before a silent h.
+Où est ___ oiseau ?|l'|l' before a vowel.
+Où est ___ étudiante ?|l'|l' before a vowel.
+___ maison est ici.|la|Maison is feminine: la maison.
+Où est ___ sac ?|le|Sac is masculine.
+Je regarde ___ filles.|les|Plural → les.
+Il y a ___ maison ici.|une|Feminine → une.
+J'ai ___ chat.|un|Masculine → un.
+Tu as ___ élèves ?|des|Plural → des.
+Tu as ___ voiture ?|une|Voiture is feminine.
+Marco vient d'Italie. Il est ___.|italien|Marco is a man → italien.
+Sofia vient d'Espagne. Elle est ___.|espagnole|Feminine → add -e.
+Paul habite en France. Il est ___.|français|Nationalities take a small letter.
+Ravi vient d'Inde. Il est ___.|indien|Masculine → indien.
+Je suis ___ (Indian, man).|indien|Small letter for nationalities.
+___ arrive le train ? (when)|quand
+___ vas-tu ? (how)|comment
+___ habites-tu ? (where)|où|Où (where) has an accent; ou means "or".
+___ de frères as-tu ? (how many)|combien
+___ habite ici ? (who)|qui
+___ apprends-tu le français ? (why)|pourquoi
+___ âge as-tu ? (what)|quel|Âge is masculine → quel.
+___ heure est-il ? (what)|quelle|Heure is feminine → quelle.
+___ est la date de ton anniversaire ? (what)|quelle|Date is feminine → quelle.
+Je ___ de manger. (passé récent, venir)|viens|venir de + infinitive = have just.
+Elle ___ d'arriver. (passé récent, venir)|vient|venir de + infinitive.
+Je viens de ___ de l'exercice. (do)|faire|faire de l'exercice = to exercise.
+Demain, je ___ courir. (futur proche, aller)|vais|aller + infinitive = going to.
+Nous ___ travailler demain. (futur proche, aller)|allons|aller + infinitive.
+Ils ___ partir. (futur proche, aller)|vont|aller + infinitive.
+Mon anniversaire est ___ 31 décembre.|le|Dates always take le.
+C'est ___ quatorze février.|le|Dates always take le.
+Le 1er janvier = le ___ janvier.|premier|The 1st is premier, not un.
+Je n'aime ___ les règles.|pas|ne … pas around the verb.
+J'aime ___ propreté.|la|After aimer, use le / la / les.
+Je déteste ___ embouteillages.|les|After détester, use le / la / les.
+Je parle ___ peu français.|un|un peu = a little.
+Ma saison ___ est l'hiver. (favourite)|préférée|Saison is feminine → préférée.
+Je ___ l'hiver. (prefer)|préfère|je préfère, not je préférée.
+Dans ma famille, nous ___ six. (être)|sommes|nous sommes.
+J'___ vingt-trois ans. (avoir)|ai|Age uses avoir: j'ai … ans.
+Je me ___ à neuf heures. (wake up)|réveille|se réveiller.
+Je ___ dans un stade. (work)|travaille|travailler → je travaille.
+En ___, il neige souvent. (winter)|hiver|en hiver, en été, en automne.
+En ___, il fait très chaud. (summer)|été|en été (no article after en).
+Les fleurs poussent ___ printemps.|au|au printemps is the exception.
+Je dors ___ nuit.|la
+Je regarde la télévision ___ soir.|le
+Je déjeune ___ midi.|à
+Je rentre ___ la maison vers dix-sept heures.|à|à la maison = at home / home.
+___ père (my)|mon|Masculine → mon.
+___ mère (my)|ma|Feminine → ma.
+___ sœurs (my)|mes|Plural → mes.
+J'ai deux ___. (cats)|chats
+Nous avons un ___ en Inde. (dog)|chien`;
+
+/* ---------- HELPERS ---------- */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VOW=/^[aeiouyhéèêëàâîïôûùœ]/i;
+const P=['je','tu','il','nous','vous','ils'],PD=['je','tu','il / elle','nous','vous','ils / elles'],ALT=[['je'],['tu'],['il','elle','on'],['nous'],['vous'],['ils','elles']];
+const lines=s=>s.trim().split('\n').map(l=>l.split('|'));
+const full=(p,f)=>p==='je'&&VOW.test(f)?"j'"+f:p+' '+f;
+const nrm=s=>String(s).toLowerCase().replace(/[’`´]/g,"'").replace(/\([^)]*\)/g,'').replace(/[.!?,;:]/g,'').replace(/-/g,' ').replace(/\s+/g,' ').trim();
+const flat=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe');
+const en=s=>nrm(s).replace(/^(to|a|an|the) /,'').replace(/^(to|a|an|the) /,'');
+
+function conj(inf){
+  let r=0,b=inf;
+  if(inf.startsWith('se ')){r=1;b=inf.slice(3)}else if(inf.startsWith("s'")){r=1;b=inf.slice(2)}
+  let f=IRR[b]?IRR[b].split(','):b.endsWith('er')?['e','es','e','ons','ez','ent'].map(e=>b.slice(0,-2)+e):null;
+  if(f&&r){const R=['me','te','se','nous','vous','se'];f=f.map((x,i)=>i!==3&&i!==4&&VOW.test(x)?R[i][0]+"'"+x:R[i]+' '+x)}
+  return f;
+}
+
+/* ---------- CARDS ---------- */
+const DECKS=[['verbs','Verbs'],['everyday','Everyday words'],['family','Family & pets'],['jobs','Jobs'],['world','Countries & languages'],['time','Time & dates'],['numbers','Numbers'],['little','Little words'],['drills','Grammar drills'],['all','Everything'],['miss','My mistakes']];
+const MODES={mean:'French → English',fr:'English → French',art:"le, la or l'?",conj:'Conjugate',fill:'Fill in the blank',mix:'Mixed'};
+const cards=[],byId={},items={};
+const add=c=>{cards.push(c);byId[c.id]=c};
+const ART=/^(le |la |les |l')/;
+
+function addWord(deck,fr,ens){
+  const ea=ens.split(';'),frs=fr.split(' / ');
+  (items[deck]=items[deck]||[]).push({fr,en:ea[0],more:ea.slice(1)});
+  add({id:deck+':m:'+fr,deck,mode:'mean',lab:'What does this mean in English?',pr:fr,sub:deck==='verbs'?'verb':'',ans:ea.map(en),show:ea[0]+(ea.length>1?'  (also: '+ea.slice(1).join(', ')+')':''),say:frs[0],en:1});
+  add({id:deck+':f:'+fr,deck,mode:'fr',lab:'Write it in French',pr:ea[0],sub:ea.length>1?'also: '+ea.slice(1).join(', '):'',ans:frs.map(nrm),bare:frs.filter(x=>ART.test(x)).map(x=>nrm(x.replace(ART,''))),show:fr,say:frs[0]});
+  if(frs.length===1&&ART.test(fr)){
+    const a=fr.match(ART)[1].trim(),n=fr.replace(ART,'');
+    add({id:deck+':a:'+fr,deck,mode:'art',lab:"Which article: le, la, l' or les?",pr:'___ '+n,sub:ea[0],ans:[nrm(a),nrm(fr),nrm(a+' '+n)],show:fr,say:fr,note:a==="l'"?"Use l' before a vowel or a silent h.":''});
+  }
+}
+lines(VERBS).forEach(([inf,e])=>{
+  addWord('verbs',inf,e);
+  const f=conj(inf);if(!f)return;
+  const mean=e.split(';')[0];
+  f.forEach((x,i)=>add({id:'verbs:c:'+inf+':'+i,deck:'verbs',mode:'conj',verb:inf,pi:i,lab:'Conjugate in the present tense',pr:PD[i]+' ___',sub:inf+' · '+mean,ans:[nrm(x),...ALT[i].map(p=>nrm(full(p,x)))],show:full(P[i],x).replace(/^il /,'il / elle ').replace(/^ils /,'ils / elles '),say:full(P[i],x)}));
+});
+for(const d in WORDS)lines(WORDS[d]).forEach(([fr,e])=>addWord(d,fr,e));
+lines(DRILLS).forEach(([q,a,note])=>{
+  const as=a.split(';');
+  (items.drills=items.drills||[]).push({fr:q,en:as[0],note});
+  add({id:'drills:'+q,deck:'drills',mode:'fill',lab:'Fill in the blank',pr:q,sub:'',ans:as.map(nrm),show:q.replace('___',as[0]),say:q.replace('___',as[0]).replace(/\(.*?\)/g,''),note:note||'',fill:1});
+});
+
+/* ---------- STATE ---------- */
+const KEY='fr-flash-v1';
+let store={p:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.p)store=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const S={deck:'verbs',mode:'mean',cur:null,phase:'ask',last:null,right:0,done:0,streak:0,verdict:null};
+const pg=id=>store.p[id]||{b:0,w:0,n:0};
+
+function modesFor(deck){
+  if(deck==='miss')return['mix'];
+  const set=new Set(cards.filter(c=>deck==='all'||c.deck===deck).map(c=>c.mode));
+  return['mean','fr','art','conj','fill'].filter(m=>set.has(m));
+}
+function pool(){
+  if(S.deck==='miss')return cards.filter(c=>pg(c.id).w);
+  return cards.filter(c=>(S.deck==='all'||c.deck===S.deck)&&c.mode===S.mode);
+}
+function pickNext(){
+  const P0=pool();
+  if(!P0.length)return null;
+  const W=[1,6,4,2,1,.5],ws=P0.map(c=>{const p=pg(c.id);let w=p.w?9:p.n===0?3:W[p.b]??.5;if(c.id===S.last)w=0;return w});
+  let t=ws.reduce((a,b)=>a+b,0);if(!t)return P0[0];
+  let r=Math.random()*t;
+  for(let i=0;i<P0.length;i++){r-=ws[i];if(r<=0)return P0[i]}
+  return P0[P0.length-1];
+}
+
+/* ---------- RENDER ---------- */
+const deckEl=$('decks'),modeEl=$('modes'),ans=$('ans'),fb=$('fb');
+function missCount(){return cards.filter(c=>pg(c.id).w).length}
+function drawPickers(){
+  deckEl.innerHTML=DECKS.map(([k,n])=>`<button class="chip" type="button" data-d="${k}" aria-pressed="${S.deck===k}">${esc(n)}${k==='miss'?`<small>${missCount()}</small>`:''}</button>`).join('');
+  modeEl.innerHTML=modesFor(S.deck).map(m=>`<button class="chip" type="button" data-m="${m}" aria-pressed="${S.mode===m}">${esc(MODES[m])}</button>`).join('');
+}
+function drawStats(){
+  const P0=pool();let nw=0,ln=0,ms=0;
+  P0.forEach(c=>{const p=pg(c.id);if(!p.n)nw++;else if(p.b>=4)ms++;else ln++});
+  const T=P0.length||1;
+  $('bar').innerHTML=`<i style="width:${ms/T*100}%;background:var(--ok)"></i><i style="width:${ln/T*100}%;background:var(--blue2)"></i>`;
+  $('legend').innerHTML=`<span style="--c:var(--ok)">${ms} known well</span><span style="--c:var(--blue2)">${ln} learning</span><span style="--c:var(--soft)">${nw} not seen yet</span>`;
+  const all=Object.values(store.p),known=all.filter(p=>p.b>=4).length;
+  $('stats').innerHTML=`<div><b>${S.right} / ${S.done}</b>right this session</div><div><b>${S.streak}</b>in a row</div><div><b>${known}</b>cards known well</div><div><b>${missCount()}</b>to fix</div>`;
+}
+const TIPS={
+  mean:'Tip: say the French word out loud before you type. For verbs you can leave out "to": speak = to speak.',
+  fr:"Tip: write nouns with their article (la maison, le stade). Use the accent keys under the box, or type without accents: it still counts, but you'll be reminded.",
+  art:"Rule: le = masculine, la = feminine, les = plural, l' = before a vowel or a silent h (l'ami, l'école, l'heure).",
+  conj:'Rule for -er verbs: je -e, tu -es, il -e, nous -ons, vous -ez, ils -ent. You can type just the verb (parle) or the whole thing (je parle).',
+  fill:"Rules: à + city, en + feminine country, au + masculine country, aux + plural country. Dates take le. Nationalities take a small letter.",
+  mix:'These are the cards you got wrong last time. Get one right and it leaves this list.'
+};
+function fmtPrompt(c){
+  const t=esc(c.pr);
+  return t.replace('___','<span class="gap">___</span>');
+}
+function showCard(c,val){
+  S.cur=c;S.phase='ask';S.verdict=null;
+  fb.hidden=true;fb.className='fb';$('ok').hidden=true;$('idk').hidden=false;$('go').textContent='Check';
+  if(!c){
+    $('lab').textContent=S.deck==='miss'?'No mistakes to fix':'No cards here';
+    $('pr').textContent=S.deck==='miss'?'Nothing to fix right now':'Pick another deck';
+    $('sub').textContent=S.deck==='miss'?'Cards you get wrong will show up here.':'';
+    $('say').hidden=true;ans.disabled=true;$('go').disabled=true;$('idk').hidden=true;$('skip').hidden=true;
+  }else{
+    ans.disabled=false;$('go').disabled=false;$('skip').hidden=false;
+    $('lab').textContent=c.lab+(S.deck==='miss'?' · '+MODES[c.mode]:'');
+    $('pr').innerHTML=fmtPrompt(c);
+    $('sub').textContent=c.sub;
+    $('say').hidden=!canSay||c.mode==='fr'||c.mode==='fill'||c.mode==='conj'||c.mode==='art';
+  }
+  ans.value=val||'';
+  $('tip').textContent=TIPS[S.deck==='miss'?'mix':S.mode]||'';
+  drawStats();
+}
+function conjTable(c){
+  const f=conj(c.verb);if(!f)return'';
+  return `<table class="ct">${f.map((x,i)=>`<tr class="${i===c.pi?'me':''}"><td>${esc(PD[i])}</td><td>${esc(full(P[i],x).replace(/^(je |j'|tu |il |nous |vous |ils )/,''))}</td></tr>`).join('')}</table>`;
+}
+function grade(v){
+  const c=S.cur,x=nrm(v),A=c.en?c.ans:c.ans,X=c.en?en(v):x;
+  if(!x)return null;
+  if(A.includes(X))return{k:'ok'};
+  if(A.map(flat).includes(flat(X)))return{k:'ok',note:'Correct, but watch the accents.'};
+  if(c.bare&&(c.bare.includes(x)||c.bare.map(flat).includes(flat(x))))return{k:'mid',note:'Almost: add the article. Learn the noun with its le / la.'};
+  return{k:'bad'};
+}
+function record(ok){
+  const c=S.cur,p={...pg(c.id)};
+  p.n++;
+  if(ok){p.b=Math.min(5,p.b+1);p.w=0;S.right++;S.streak++}else{p.b=Math.max(1,Math.min(p.b,1));p.w=1;S.streak=0}
+  store.p[c.id]=p;S.done++;save();
+}
+function reveal(g){
+  const c=S.cur;S.phase='shown';S.verdict=g.k;
+  const head={ok:'Correct!',mid:'Almost',bad:g.idk?'The answer is':'Not quite. The answer is'}[g.k];
+  let h=`<strong>${head}</strong><div class="ans">${esc(c.show)}</div>`;
+  const notes=[g.note,c.note].filter(Boolean);
+  if(notes.length)h+=`<div class="note">${notes.map(esc).join(' ')}</div>`;
+  if(c.mode==='conj')h+=conjTable(c);
+  fb.innerHTML=h;fb.className='fb '+g.k;fb.hidden=false;
+  $('ok').hidden=g.k==='ok'||!!g.idk;$('idk').hidden=true;$('go').textContent='Next';
+  drawPickers();drawStats();
+  if(canSay&&c.say&&g.k!=='ok'){} // speak only on request
+}
+function check(){
+  if(S.phase==='shown'){next();return}
+  if(!S.cur)return;
+  const g=grade(ans.value);
+  if(!g){ans.focus();return}
+  if(g.k!=='mid')record(g.k==='ok');
+  reveal(g);
+}
+function next(focus=true){
+  const c=pickNext();S.last=c?.id;showCard(c);
+  if(focus&&c&&matchMedia('(hover:hover)').matches)ans.focus();
+}
+
+/* ---------- WORD LIST ---------- */
+function listRows(){
+  if(S.deck==='miss')return cards.filter(c=>pg(c.id).w).map(c=>({fr:c.mode==='mean'?c.pr:c.show,en:c.mode==='mean'?c.show:c.pr,x:MODES[c.mode]}));
+  const ds=S.deck==='all'?DECKS.map(d=>d[0]).filter(d=>items[d]&&d!=='drills'):[S.deck];
+  return ds.flatMap(d=>items[d].map(it=>{
+    const r={fr:it.fr,en:it.en+(it.more&&it.more.length?', '+it.more.join(', '):''),x:''};
+    if(d==='verbs'){const f=conj(it.fr);if(f)r.x=[0,3,5].map(i=>full(P[i],f[i])).join(' · ')}
+    if(d==='drills'){r.fr=it.fr;r.en=it.en;r.x=it.note||''}
+    if(S.deck==='all')r.x=DECKS.find(k=>k[0]===d)[1];
+    return r;
+  }));
+}
+function drawList(){
+  const q=flat(nrm($('q').value));
+  const rows=listRows().filter(r=>!q||flat(nrm(r.fr+' '+r.en+' '+r.x)).includes(q));
+  const third=S.deck==='verbs'?'je · nous · ils':S.deck==='drills'?'Why':S.deck==='all'?'Deck':S.deck==='miss'?'Practice type':'';
+  const h=S.deck==='drills'?['Sentence','Answer']:['French','English'];
+  $('lt').textContent=S.deck==='miss'?'Cards to fix':'Word list · '+DECKS.find(d=>d[0]===S.deck)[1];
+  $('wl').innerHTML=`<thead><tr><th>${h[0]}</th><th>${h[1]}</th>${third?`<th>${esc(third)}</th>`:''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${canSay&&S.deck!=='drills'&&S.deck!=='miss'?`<button type="button" data-say="${esc(r.fr.split(' / ')[0])}">${esc(r.fr)}</button>`:esc(r.fr)}</td><td>${esc(r.en)}</td>${third?`<td>${esc(r.x)}</td>`:''}</tr>`).join('')||`<tr><td colspan="3">Nothing matches.</td></tr>`}</tbody>`;
+}
+
+/* ---------- SPEECH ---------- */
+const canSay='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- EVENTS ---------- */
+$('keys').innerHTML=['é','è','ê','à','â','ç','ô','î','û','ù','ë','ï','œ',"'"].map(k=>`<button type="button" data-k="${k}" aria-label="Type ${k}">${k}</button>`).join('');
+$('keys').addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k||ans.disabled)return;const s=ans.selectionStart??ans.value.length,t=ans.selectionEnd??s;ans.setRangeText(k,s,t,'end');ans.focus()});
+$('f').addEventListener('submit',e=>{e.preventDefault();check()});
+$('idk').addEventListener('click',()=>{if(!S.cur||S.phase!=='ask')return;record(false);reveal({k:'bad',idk:1})});
+$('skip').addEventListener('click',()=>next());
+$('ok').addEventListener('click',()=>{
+  const c=S.cur;if(!c)return;const p={...pg(c.id)};
+  if(S.verdict==='bad'){p.b=Math.min(5,(p.b||0)+1);p.w=0;store.p[c.id]=p;S.right++;S.streak++;save()}
+  else if(S.verdict==='mid'){record(true)}
+  next();
+});
+$('say').addEventListener('click',()=>{if(S.cur)say(S.cur.say)});
+deckEl.addEventListener('click',e=>{const d=e.target.closest('[data-d]')?.dataset.d;if(!d)return;S.deck=d;const ms=modesFor(d);if(!ms.includes(S.mode))S.mode=ms[0];drawPickers();drawList();next(false)});
+modeEl.addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;S.mode=m;drawPickers();next(false)});
+$('q').addEventListener('input',drawList);
+$('wl').addEventListener('click',e=>{const t=e.target.closest('[data-say]');if(t)say(t.dataset.say)});
+$('reset').addEventListener('click',()=>{
+  const b=$('reset');
+  if(b.dataset.sure){store={p:{}};save();S.right=S.done=S.streak=0;b.textContent='Reset progress';delete b.dataset.sure;drawPickers();drawList();next(false)}
+  else{b.dataset.sure=1;b.textContent='Tap again to erase all progress';setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent='Reset progress'}},4000)}
+});
+addEventListener('claude:export',e=>e.detail.setRows('#wl',listRows().map(r=>({French:r.fr,English:r.en,Notes:r.x}))));
+
+/* ---------- BOOT (keeps place across page updates) ---------- */
+const H=window.claude?.hot;
+H?.snapshot?.(()=>({deck:S.deck,mode:S.mode,cur:S.cur?.id||null,val:ans.value,right:S.right,done:S.done,streak:S.streak}));
+function start(d){
+  d=d||{};
+  if(d.deck&&DECKS.some(x=>x[0]===d.deck))S.deck=d.deck;
+  const ms=modesFor(S.deck);S.mode=ms.includes(d.mode)?d.mode:ms[0];
+  S.right=d.right|0;S.done=d.done|0;S.streak=d.streak|0;
+  drawPickers();drawList();
+  const c=d.cur&&byId[d.cur];
+  if(c&&pool().includes(c)){S.last=c.id;showCard(c,d.val)}else next(false);
+}
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body>
+</html>
